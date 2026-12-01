@@ -42,11 +42,9 @@ public class RescueTeam {
         this.status = TeamStatus.AVAILABLE;
     }
 
-    // ---- building the team ----
     public void addMember(TeamMember member) { members.add(member); }
     public void addEquipment(Equipment item) { equipment.add(item); }
 
-    // ---- capability checks (used by TeamMatcher) ----
     public boolean canHandle(AnimalType type) {
         return animalCategories.contains(type);
     }
@@ -94,7 +92,6 @@ public class RescueTeam {
         status = (activeIncidents.size() >= maxIncidents) ? TeamStatus.ASSIGNED : TeamStatus.AVAILABLE;
     }
 
-    // ---- getters ----
     public String getTeamId() { return teamId; }
     public int getMaxIncidents() { return maxIncidents; }
     public synchronized TeamStatus getStatus() { return status; }
