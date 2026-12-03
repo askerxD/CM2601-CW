@@ -1,0 +1,6 @@
+teamId,animalCategories,skills,equipment,maxIncidents,status,members
+T01,BIRD,CLIMBING|FIRST_AID,Climbing Gear|Animal Carrier|Ladder,2,AVAILABLE,M01:Nimali Perera:Leader|M02:Kasun Silva:Climber
+T02,REPTILE|MAMMAL,TRAPPING|FIRST_AID,Snake Tongs|Animal Carrier|Trap Cage,2,AVAILABLE,M03:Ruwan Fernando:Leader|M04:Dilini Jayasuriya:Handler
+T03,MAMMAL,TRAPPING|FIRST_AID,Trap Cage|Animal Carrier|Net,3,AVAILABLE,M05:Tharindu Bandara:Leader
+T04,BIRD|MAMMAL,CLIMBING|TRAPPING|FIRST_AID,Climbing Gear|Ladder|Animal Carrier|Net,1,AVAILABLE,M06:Sanduni Wijesinghe:Leader|M07:Chamara Dias:Climber
+T05,BIRD|REPTILE|MAMMAL,FIRST_AID|WATER_RESCUE,Animal Carrier|Boat,2,UNAVAILABLE,M08:Isuru Gunawardena:Leader
