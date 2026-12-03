@@ -65,7 +65,6 @@ public class RescueTeam {
         return activeIncidents.size();
     }
 
-    // ---- assignment ----
     public synchronized void assignIncident(RescueIncident incident)
             throws TeamUnavailableException, MissingEquipmentException {
         if (!isAvailable()) {
@@ -101,6 +100,12 @@ public class RescueTeam {
     public List<RescueSkill> getSkills() { return Collections.unmodifiableList(skills); }
     public List<Equipment> getEquipment() { return Collections.unmodifiableList(equipment); }
 
+    public synchronized void restoreIncident(RescueIncident incident) {
+        if (!activeIncidents.contains(incident)) {
+            activeIncidents.add(incident);
+            refreshStatus();
+        }
+    }
     @Override
     public String toString() {
         return teamId + " [" + status + ", workload " + getCurrentWorkload() + "/" + maxIncidents + "]";
