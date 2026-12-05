@@ -226,4 +226,144 @@ public class IncidentManager {
         }
     }
 
+    public void updateStatus(String id, IncidentStatus newStatus)
+            throws FileOperationException {
+
+        if (newStatus == IncidentStatus.ASSIGNED) {
+            throw new IllegalArgumentException(
+                    "Use assignTeam() to assign an incident");
+        }
+
+        synchronized (saveLock) {
+
+            RescueIncident incident = findIncident(id);
+
+            IncidentStatus oldStatus = incident.getStatus();
+
+            RescueTeam team = incident.getAssignedTeam();
+
+            if (newStatus == oldStatus) {
+                return;
+            }
+
+            if (team != null) {
+                team.releaseIncident(incident);
+            }
+
+            if (newStatus == IncidentStatus.PENDING_ASSIGNMENT) {
+                incident.setAssignedTeam(null);
+            }
+
+            incident.setStatus(newStatus);
+
+            try {
+                fileManager.saveAssignments(getAllIncidents());
+
+            } catch (FileOperationException e) {
+
+                incident.setStatus(oldStatus);
+
+                incident.setAssignedTeam(team);
+
+                if (oldStatus == IncidentStatus.ASSIGNED && team != null) {
+                    team.restoreIncident(incident);
+                }
+
+                throw e;
+            }
+        }
+    }
+
+    public String generateReport() throws FileOperationException {
+
+        List<RescueIncident> all = getAllIncidents();
+
+        List<RescueIncident> completed = new ArrayList<>();
+        List<RescueIncident> assigned = new ArrayList<>();
+
+        List<RescueIncident> pending = getPendingIncidents();
+
+        for (RescueIncident i : all) {
+
+            if (i.getStatus() == IncidentStatus.COMPLETED) {
+                completed.add(i);
+
+            } else if (i.getStatus() == IncidentStatus.ASSIGNED) {
+                assigned.add(i);
+            }
+        }
+
+        StringBuilder sb = new StringBuilder();
+
+        sb.append("URBAN WILDLIFE RESCUE REPORT\n");
+        sb.append("Generated: ").append(LocalDateTime.now()).append("\n");
+        sb.append("Total incidents: ").append(all.size()).append("\n\n");
+
+        appendSection(sb, "COMPLETED INCIDENTS", completed);
+
+        appendSection(sb, "ASSIGNED (IN PROGRESS) INCIDENTS", assigned);
+
+        appendSection(sb, "PENDING INCIDENTS (highest priority first)", pending);
+
+        String report = sb.toString();
+
+        fileManager.writeReport(report);
+
+        return report;
+    }
+
+    private void appendSection(
+            StringBuilder sb, String title, List<RescueIncident> list) {
+
+        sb.append("--- ")
+                .append(title)
+                .append(" (")
+                .append(list.size())
+                .append(") ---\n");
+
+        if (list.isEmpty()) {
+            sb.append("None\n");
+        }
+
+        for (RescueIncident i : list) {
+
+            sb.append(i);
+
+            if (i.getAssignedTeam() != null) {
+                sb.append(" | Team ")
+                        .append(i.getAssignedTeam().getTeamId());
+            }
+
+            sb.append("\n");
+        }
+
+        sb.append("\n");
+    }
+
+    private int numericPart(String id) {
+
+        if (id.startsWith("INC-")) {
+
+            try {
+                return Integer.parseInt(id.substring(4));
+
+            } catch (NumberFormatException e) {
+                return 0;
+            }
+        }
+
+        return 0;
+    }
+
+    public TeamManager getTeamManager() {
+        return teamManager;
+    }
+
+    public PriorityCalculator getPriorityCalculator() {
+        return priorityCalculator;
+    }
+
+    public TeamMatcher getTeamMatcher() {
+        return teamMatcher;
+    }
 }
