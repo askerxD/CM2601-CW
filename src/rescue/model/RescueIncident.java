@@ -20,12 +20,12 @@ public class RescueIncident implements Comparable<RescueIncident> {
     private final Reporter reporter;
     private final List<Equipment> requiredEquipment = new ArrayList<>();
 
-    private RiskLevel environmentRisk = RiskLevel.LOW;
     private LocalDateTime reportedAt = LocalDateTime.now();
-    private int priorityScore = 0;
-    private PriorityLevel priorityLevel = PriorityLevel.LOW;
-    private IncidentStatus status = IncidentStatus.PENDING_ASSIGNMENT;
-    private RescueTeam assignedTeam;
+    private volatile RiskLevel environmentRisk = RiskLevel.LOW;
+    private volatile int priorityScore = 0;
+    private volatile PriorityLevel priorityLevel = PriorityLevel.LOW;
+    private volatile IncidentStatus status = IncidentStatus.PENDING_ASSIGNMENT;
+    private volatile RescueTeam assignedTeam;
 
     public RescueIncident(String incidentId, Animal animal, IncidentCondition condition,
                           String location, int animalCount, boolean immediateDanger,

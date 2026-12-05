@@ -5,6 +5,7 @@ import rescue.enums.*;
 import rescue.exception.*;
 import rescue.factory.AnimalFactory;
 import rescue.model.*;
+import rescue.factory.ReporterFactory;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -266,7 +267,7 @@ public class FileManager {
 
         boolean danger = parseBoolean(c[5]);
 
-        Reporter reporter = buildReporter(c[12], c[13], c[14], c[15]);
+        Reporter reporter = ReporterFactory.create(c[12], c[13], c[14], c[15]);
 
         RescueIncident incident = new RescueIncident(
                 c[0], animal, condition, c[3], count, danger, reporter);
@@ -314,22 +315,22 @@ public class FileManager {
         return incident;
     }
 
-    private Reporter buildReporter(
-            String type, String name, String contact, String email) {
-
-        switch (type.trim().toUpperCase()) {
-
-            case "PUBLIC":
-                return new PublicMember(name, contact, email);
-
-            case "STAFF":
-                return new StaffMember(name, contact, email, "UNKNOWN");
-
-            default:
-                throw new IllegalArgumentException(
-                        "Invalid reporter type: " + type);
-        }
-    }
+//    private Reporter buildReporter(
+//            String type, String name, String contact, String email) {
+//
+//        switch (type.trim().toUpperCase()) {
+//
+//            case "PUBLIC":
+//                return new PublicMember(name, contact, email);
+//
+//            case "STAFF":
+//                return new StaffMember(name, contact, email, "UNKNOWN");
+//
+//            default:
+//                throw new IllegalArgumentException(
+//                        "Invalid reporter type: " + type);
+//        }
+//    }
 
     private boolean parseBoolean(String text) {
 
