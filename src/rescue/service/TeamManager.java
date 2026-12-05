@@ -51,5 +51,62 @@ public class TeamManager {
         teams.put(team.getTeamId(), team);
     }
 
+    public RescueTeam findTeam(String id) throws InvalidTeamException {
 
+        RescueTeam team = null;
+
+        if (id != null) {
+            team = teams.get(id.trim());
+        }
+
+        if (team == null) {
+            throw new InvalidTeamException("No team found with ID: " + id);
+        }
+
+        return team;
+    }
+
+    public List<RescueTeam> getAvailableTeams() {
+
+        List<RescueTeam> result = new ArrayList<>();
+
+        for (RescueTeam t : teams.values()) {
+            if (t.isAvailable()) {
+                result.add(t);
+            }
+        }
+
+        result.sort(Comparator.comparing(RescueTeam::getTeamId));
+
+        return result;
+    }
+
+    public List<RescueTeam> getAllTeams() {
+
+        List<RescueTeam> result = new ArrayList<>(teams.values());
+
+        result.sort(Comparator.comparing(RescueTeam::getTeamId));
+
+        return result;
+    }
+
+    public Map<String, RescueTeam> getTeamMap() {
+        return Collections.unmodifiableMap(teams);
+    }
+
+    public synchronized void assign(RescueIncident incident, RescueTeam team)
+            throws TeamUnavailableException, MissingEquipmentException {
+
+        if (!incident.isPending()) {
+            throw new IllegalStateException(
+                    "Incident " + incident.getIncidentId()
+                            + " is not pending assignment");
+        }
+
+        team.assignIncident(incident);
+
+        incident.setAssignedTeam(team);
+
+        incident.setStatus(IncidentStatus.ASSIGNED);
+    }
 }
