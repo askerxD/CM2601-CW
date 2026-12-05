@@ -16,6 +16,9 @@ public class Equipment{
     public String getEquipmentId(){return equipmentId;}
     public String getName(){return name;}
 
+    public static Equipment fromName(String name) {
+        return new Equipment("EQ-" + name.trim().toUpperCase().replace(' ', '_'), name);
+    }
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
