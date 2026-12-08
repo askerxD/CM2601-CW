@@ -199,4 +199,38 @@ public class ConsoleMenu {
             System.out.println("      members: " + t.getMembers());
         }
     }
+    private void recalculatePriorities() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        try {
+            int changed = incidentManager.recalculatePriorities(pool);
+            System.out.println("Priorities recalculated concurrently. Changed: " + changed);
+        } finally {
+            pool.shutdown();
+        }
+        viewPendingIncidents();
+    }
+
+    private void findTeamsForPending() throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(4);
+        Map<String, List<RescueTeam>> matches;
+        try {
+            matches = incidentManager.findTeamsForPendingIncidents(pool);
+        } finally {
+            pool.shutdown();
+        }
+        if (matches.isEmpty()) {
+            System.out.println("No pending incidents.");
+            return;
+        }
+        System.out.println("\nSuggested teams (these are suggestions; availability is re-checked on assignment):");
+        matches.forEach((id, teams) -> System.out.println("  " + id + " -> "
+                + (teams.isEmpty() ? "no suitable team (stays Pending Assignment)" : teams)));
+    }
+
+    private void generateReport() throws Exception {
+        String report = coordinator.generateReport();
+        System.out.println("\n" + report);
+        System.out.println("(A copy was saved in data/reports/)");
+    }
+
 }
