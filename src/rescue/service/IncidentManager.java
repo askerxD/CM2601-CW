@@ -195,6 +195,28 @@ public class IncidentManager {
         return changed;
     }
 
+    public  Map<String, List<RescueTeam>> findTeamsForPendingIncidents(ExecutorService executor)
+            throws InterruptedException {
+        List<RescueIncident> pending = getPendingIncidents();
+        List<RescueTeam> teams = teamManager.getAllTeams();
+        List<TeamSearchTask> tasks = new ArrayList<>();
+        for (RescueIncident incident : pending) {
+            tasks.add(new TeamSearchTask(incident, teams, teamMatcher));
+        }
+        List<Future<List<RescueTeam>>> results = executor.invokeAll(tasks);
+
+        Map<String, List<RescueTeam>> matches = new LinkedHashMap<>();
+        for (int i = 0; i < pending.size(); i++) {
+            String id = pending.get(i).getIncidentId();
+            try {
+                matches.put(id, results.get(i).get());
+            } catch (ExecutionException e) {
+                AppLogger.warn("Team search failed for " + id + ": " + e.getMessage());
+                matches.put(id, new ArrayList<>());
+            }
+        }
+        return matches;
+    }
     public List<RescueIncident> getPendingIncidents() {
 
         List<RescueIncident> pending = new ArrayList<>();
