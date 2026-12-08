@@ -10,14 +10,12 @@ import rescue.util.AppLogger;
 
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.stream.Collectors;
 
 public class ConsoleMenu {
 
-    private static class CancelledException extends RuntimeException {
-    }
-
-    private static class InputClosedException extends RuntimeException {
-    }
+    private static class CancelledException extends RuntimeException { }
+    private static class InputClosedException extends RuntimeException { }
 
     @FunctionalInterface
     private interface Action {
@@ -70,6 +68,7 @@ public class ConsoleMenu {
             AppLogger.info("Application closed: input stream ended");
         }
     }
+
     private void coordinatorMenu() {
         while (true) {
             System.out.println("\nRESCUE COORDINATOR MENU");
@@ -98,6 +97,7 @@ public class ConsoleMenu {
             }
         }
     }
+
     private void rescueTeamMenu() {
         RescueTeam team;
         try {
@@ -127,6 +127,8 @@ public class ConsoleMenu {
             }
         }
     }
+
+    // Central error handling: one place turns every exception into a readable message.
     private void run(Action action) {
         try {
             action.run();
@@ -147,6 +149,116 @@ public class ConsoleMenu {
             AppLogger.error("Unexpected error in menu action", e);
         }
     }
+
+
+
+    private void reportIncident() throws Exception {
+        System.out.println("\n=== Report an incident (type 'cancel' to abandon) ===");
+        AnimalType animalType = askAnimalType();
+        IncidentCondition condition = askEnum("Condition of the animal(s):", IncidentCondition.values());
+        String location = askRequired("Approximate location: ");
+        int count = askInt("Number of animals involved (1-999): ", 1, 999);
+        boolean danger = askYesNo("Is there immediate danger?");
+        RiskLevel risk = askEnum("Environmental risk at the location (e.g. busy road = HIGH):",
+                RiskLevel.values());
+        List<String> equipment = askList(
+                "Special requirements, comma-separated (e.g. climbing gear, animal carrier), or Enter for none: ");
+        Reporter reporter = askReporter();
+
+        RescueIncident incident = incidentManager.reportIncident(animalType.name(),
+                condition.name(), location, count, danger, risk, equipment, reporter);
+
+        System.out.println("\nIncident reported successfully.");
+        System.out.println("  Your incident ID: " + incident.getIncidentId());
+        System.out.println("  Priority: " + incident.getPriorityLevel()
+                + " (score " + incident.getPriorityScore() + ")");
+        System.out.println("  Status: " + incident.getStatus().getLabel());
+        AppLogger.info("Incident reported via console: " + incident.getIncidentId());
+    }
+
+    private void viewIncident(boolean showReporter) {
+        String id = askRequired("Incident ID (e.g. INC-001): ");
+        RescueIncident incident = incidentManager.findIncident(id);   // throws if not found
+        System.out.println();
+        printIncidentDetails(incident, showReporter);
+    }
+
+
+
+    private void viewPendingIncidents() {
+        List<RescueIncident> pending = coordinator.viewPendingIncidents();
+        if (pending.isEmpty()) {
+            System.out.println("No pending incidents.");
+            return;
+        }
+        System.out.println("\nPending incidents (" + pending.size() + "), highest priority first:");
+        pending.forEach(i -> System.out.println("  " + i));
+    }
+
+    private void assignTeam() throws Exception {
+        List<RescueIncident> pending = coordinator.viewPendingIncidents();
+        if (pending.isEmpty()) {
+            System.out.println("No pending incidents to assign.");
+            return;
+        }
+        System.out.println("\nPending incidents (highest priority first):");
+        for (int i = 0; i < pending.size(); i++) {
+            System.out.println("  " + (i + 1) + ") " + pending.get(i));
+        }
+        RescueIncident incident = pickIncident(pending,
+                "Select an incident number, or press Enter for the highest priority: ", true);
+        System.out.println();
+        printIncidentDetails(incident, false);
+
+        while (true) {
+            List<RescueTeam> suitable = coordinator.findSuitableTeams(incident);
+            if (suitable.isEmpty()) {
+                System.out.println("\nNo suitable team is available. Incident "
+                        + incident.getIncidentId() + " remains Pending Assignment.");
+                AppLogger.info("No suitable team for " + incident.getIncidentId());
+                return;
+            }
+            System.out.println("\nSuitable teams (least busy first):");
+            for (int i = 0; i < suitable.size(); i++) {
+                System.out.println("  " + (i + 1) + ") " + describeTeam(suitable.get(i)));
+            }
+            String input = ask("Select a team number, or type a team ID to choose another team: ");
+            RescueTeam team = resolveTeam(input, suitable);
+            if (team == null) {
+                continue;
+            }
+
+            Animal animal = incident.getAnimal();
+            if (!team.canHandle(animal.getAnimalType())) {
+                System.out.println("  Team " + team.getTeamId() + " does not handle "
+                        + animal.getAnimalType() + ". Choose another team.");
+                continue;
+            }
+            if (!team.hasSkills(animal.getRequiredSkills())
+                    && !askYesNo("  Warning: team " + team.getTeamId()
+                    + " lacks required skills " + animal.getRequiredSkills() + ". Assign anyway?")) {
+                continue;
+            }
+
+            try {
+                coordinator.assignTeam(incident, team);
+                System.out.println("\nTeam " + team.getTeamId() + " assigned to incident "
+                        + incident.getIncidentId() + ".");
+                System.out.println("  " + team);
+                AppLogger.info("Assigned " + team.getTeamId() + " to " + incident.getIncidentId());
+                return;
+            } catch (TeamUnavailableException | MissingEquipmentException e) {
+                System.out.println("\nAssignment rejected: " + e.getMessage());
+                AppLogger.warn("Assignment rejected: " + e.getMessage());
+                if (!askYesNo("Pick another team?")) {
+                    System.out.println("Incident " + incident.getIncidentId()
+                            + " remains Pending Assignment.");
+                    return;
+                }
+            }
+        }
+    }
+
     private void registerTeam() throws Exception {
         System.out.println("\n=== Register a rescue team (type 'cancel' to abandon) ===");
         String id = askNewTeamId();
@@ -171,6 +283,7 @@ public class ConsoleMenu {
         System.out.println("\nTeam " + id + " registered and set to AVAILABLE.");
         AppLogger.info("Team registered via console: " + id);
     }
+
     private void updateIncidentStatus() throws Exception {
         String id = askRequired("Incident ID: ");
         RescueIncident incident = incidentManager.findIncident(id);
@@ -199,6 +312,7 @@ public class ConsoleMenu {
             System.out.println("      members: " + t.getMembers());
         }
     }
+
     private void recalculatePriorities() throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(4);
         try {
@@ -232,6 +346,9 @@ public class ConsoleMenu {
         System.out.println("\n" + report);
         System.out.println("(A copy was saved in data/reports/)");
     }
+
+
+
     private void viewAssigned(RescueTeam team) {
         List<RescueIncident> assigned = incidentManager.getAssignedIncidents(team);
         if (assigned.isEmpty()) {
@@ -268,6 +385,9 @@ public class ConsoleMenu {
         teamManager.updateTeamStatus(team.getTeamId(), status);
         System.out.println("Updated: " + team);
     }
+
+
+
     private void simulateReports() throws Exception {
         int n = askInt("How many reports to simulate (1-50): ", 1, 50);
         int consumers = 3;
@@ -321,6 +441,8 @@ public class ConsoleMenu {
         System.out.println("  New incidents: " + (incidentManager.getAllIncidents().size() - before));
         System.out.println("  See logs/rescue.log for the thread-by-thread activity.");
     }
+
+
     private void printIncidentDetails(RescueIncident i, boolean showReporter) {
         String equipment = i.getRequiredEquipment().stream()
                 .map(Equipment::getName).collect(Collectors.joining(", "));
@@ -366,7 +488,6 @@ public class ConsoleMenu {
         }
     }
 
-    // Accepts a list number or a team ID. Returns null (after printing why) if neither matches.
     private RescueTeam resolveTeam(String input, List<RescueTeam> suitable) {
         try {
             int n = Integer.parseInt(input);
@@ -383,6 +504,193 @@ public class ConsoleMenu {
         } catch (InvalidTeamException e) {
             System.out.println("  " + e.getMessage());
             return null;
+        }
+    }
+
+
+
+    private String readRaw(String prompt) {
+        System.out.print(prompt);
+        if (!in.hasNextLine()) {
+            throw new InputClosedException();
+        }
+        return in.nextLine().trim();
+    }
+
+    private String ask(String prompt) {
+        String s = readRaw(prompt);
+        if (s.equalsIgnoreCase("cancel")) {
+            throw new CancelledException();
+        }
+        return s;
+    }
+
+    private String askRequired(String prompt) {
+        while (true) {
+            String s = ask(prompt);
+            if (!s.isEmpty()) {
+                return s;
+            }
+            System.out.println("  This field is required.");
+        }
+    }
+
+    private int askInt(String prompt, int min, int max) {
+        while (true) {
+            String s = ask(prompt);
+            try {
+                int value = Integer.parseInt(s);
+                if (value >= min && value <= max) {
+                    return value;
+                }
+            } catch (NumberFormatException e) {
+            }
+            System.out.println("  Enter a whole number between " + min + " and " + max + ".");
+        }
+    }
+
+    private boolean askYesNo(String prompt) {
+        while (true) {
+            String s = ask(prompt + " (y/n): ").toLowerCase();
+            if (s.equals("y") || s.equals("yes")) return true;
+            if (s.equals("n") || s.equals("no")) return false;
+            System.out.println("  Please answer y or n.");
+        }
+    }
+
+    private <T extends Enum<T>> T askEnum(String title, T[] options) {
+        System.out.println(title);
+        for (int i = 0; i < options.length; i++) {
+            System.out.println("  " + (i + 1) + ") " + options[i].name());
+        }
+        while (true) {
+            String s = ask("Choose (number or name): ");
+            try {
+                int n = Integer.parseInt(s);
+                if (n >= 1 && n <= options.length) {
+                    return options[n - 1];
+                }
+            } catch (NumberFormatException e) {
+                for (T option : options) {
+                    if (option.name().equalsIgnoreCase(s.replace(' ', '_'))) {
+                        return option;
+                    }
+                }
+            }
+            System.out.println("  Invalid choice. Try again.");
+        }
+    }
+
+    private List<String> askList(String prompt) {
+        List<String> items = new ArrayList<>();
+        for (String part : ask(prompt).split(",")) {
+            String item = part.replace("|", " ").trim();   // '|' is the CSV list separator
+            if (!item.isEmpty()) {
+                items.add(item);
+            }
+        }
+        return items;
+    }
+
+    private AnimalType askAnimalType() {
+        while (true) {
+            String s = askRequired("Animal type (bird / reptile / mammal): ");
+            try {
+                return AnimalType.fromString(s);
+            } catch (InvalidAnimalTypeException e) {
+                System.out.println("  " + e.getMessage() + ". Please enter bird, reptile or mammal.");
+            }
+        }
+    }
+
+    private List<AnimalType> askAnimalTypes() {
+        while (true) {
+            String s = askRequired("Animal categories, comma-separated (bird, reptile, mammal): ");
+            List<AnimalType> result = new ArrayList<>();
+            try {
+                for (String part : s.split(",")) {
+                    if (!part.isBlank()) {
+                        AnimalType type = AnimalType.fromString(part);
+                        if (!result.contains(type)) {
+                            result.add(type);
+                        }
+                    }
+                }
+                if (!result.isEmpty()) {
+                    return result;
+                }
+                System.out.println("  Enter at least one category.");
+            } catch (InvalidAnimalTypeException e) {
+                System.out.println("  " + e.getMessage());
+            }
+        }
+    }
+
+    private List<RescueSkill> askSkills() {
+        while (true) {
+            String s = askRequired("Rescue skills, comma-separated " + Arrays.toString(RescueSkill.values()) + ": ");
+            List<RescueSkill> result = new ArrayList<>();
+            try {
+                for (String part : s.split(",")) {
+                    if (!part.isBlank()) {
+                        RescueSkill skill = RescueSkill.fromString(part);
+                        if (!result.contains(skill)) {
+                            result.add(skill);
+                        }
+                    }
+                }
+                if (!result.isEmpty()) {
+                    return result;
+                }
+                System.out.println("  Enter at least one skill.");
+            } catch (IllegalArgumentException e) {
+                System.out.println("  " + e.getMessage());
+            }
+        }
+    }
+
+    private String askNewTeamId() {
+        while (true) {
+            String id = askRequired("Team ID (letters, digits, - or _): ").toUpperCase();
+            if (!id.matches("[A-Z0-9_-]{1,20}")) {
+                System.out.println("  Use only letters, digits, '-' or '_' (max 20 characters).");
+                continue;
+            }
+            try {
+                teamManager.findTeam(id);
+                System.out.println("  Team ID " + id + " already exists. Choose another.");
+            } catch (InvalidTeamException e) {
+                return id;      // not found, so the ID is free
+            }
+        }
+    }
+
+    private Reporter askReporter() {
+        System.out.println("Your details");
+        int type = askInt("  1) Member of the public   2) Organisation staff: ", 1, 2);
+        String name = askRequired("  Your name: ");
+        String contact = askContact("  Contact number: ");
+        String email = askEmail("  Email (optional): ");
+        return ReporterFactory.create(type == 1 ? "PUBLIC" : "STAFF", name, contact, email);
+    }
+
+    private String askContact(String prompt) {
+        while (true) {
+            String s = askRequired(prompt);
+            if (s.matches("[0-9+() -]{7,15}")) {
+                return s;
+            }
+            System.out.println("  Enter a valid phone number, e.g. 0771234567.");
+        }
+    }
+
+    private String askEmail(String prompt) {
+        while (true) {
+            String s = ask(prompt);
+            if (s.isEmpty() || s.matches("[^@\\s,;]+@[^@\\s,;]+\\.[^@\\s,;]+")) {
+                return s;
+            }
+            System.out.println("  Enter a valid email address or leave blank.");
         }
     }
 }
