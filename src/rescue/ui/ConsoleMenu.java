@@ -127,6 +127,26 @@ public class ConsoleMenu {
             }
         }
     }
+    private void run(Action action) {
+        try {
+            action.run();
+        } catch (CancelledException e) {
+            System.out.println("Cancelled. Returning to menu.");
+        } catch (InputClosedException e) {
+            throw e;
+        } catch (RescueSystemException e) {
+            System.out.println("Error: " + e.getMessage());
+            AppLogger.warn(e.getClass().getSimpleName() + ": " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("Operation interrupted.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println("Error: " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("Unexpected error: " + e);
+            AppLogger.error("Unexpected error in menu action", e);
+        }
+    }
 
 
 }
