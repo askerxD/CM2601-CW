@@ -481,4 +481,22 @@ public class FileManager {
         return new InvalidCsvDataException(
                 location(file, lineNumber) + cause.getMessage(), cause);
     }
+    public synchronized void saveTeams(List<RescueTeam> teams) throws FileOperationException {
+        Path path = Paths.get(teamFile);
+        Path temp = Paths.get(teamFile + ".tmp");
+        try {
+            createParentDirectories(path);
+            try (BufferedWriter w = Files.newBufferedWriter(temp)) {
+                w.write(TEAM_HEADER);
+                w.newLine();
+                for (RescueTeam t : teams) {
+                    w.write(teamToCsvRow(t));
+                    w.newLine();
+                }
+            }
+            Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new FileOperationException("Could not save team data", e);
+        }
+    }
 }

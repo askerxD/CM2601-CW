@@ -94,11 +94,15 @@ public class RescueTeam {
     public String getTeamId() { return teamId; }
     public int getMaxIncidents() { return maxIncidents; }
     public synchronized TeamStatus getStatus() { return status; }
-    public synchronized void setStatus(TeamStatus status) { this.status = status; }
     public List<TeamMember> getMembers() { return Collections.unmodifiableList(members); }
     public List<AnimalType> getAnimalCategories() { return Collections.unmodifiableList(animalCategories); }
     public List<RescueSkill> getSkills() { return Collections.unmodifiableList(skills); }
     public List<Equipment> getEquipment() { return Collections.unmodifiableList(equipment); }
+
+    public synchronized void setStatus(TeamStatus status) {
+        this.status = status;
+        refreshStatus();
+    }
 
     public synchronized void restoreIncident(RescueIncident incident) {
         if (!activeIncidents.contains(incident)) {
