@@ -232,5 +232,41 @@ public class ConsoleMenu {
         System.out.println("\n" + report);
         System.out.println("(A copy was saved in data/reports/)");
     }
+    private void viewAssigned(RescueTeam team) {
+        List<RescueIncident> assigned = incidentManager.getAssignedIncidents(team);
+        if (assigned.isEmpty()) {
+            System.out.println("No incidents currently assigned to " + team.getTeamId() + ".");
+            return;
+        }
+        for (RescueIncident incident : assigned) {
+            System.out.println();
+            printIncidentDetails(incident, true);
+        }
+    }
+
+    private void completeIncident(RescueTeam team) throws Exception {
+        List<RescueIncident> assigned = incidentManager.getAssignedIncidents(team);
+        if (assigned.isEmpty()) {
+            System.out.println("No incidents currently assigned to " + team.getTeamId() + ".");
+            return;
+        }
+        for (int i = 0; i < assigned.size(); i++) {
+            System.out.println("  " + (i + 1) + ") " + assigned.get(i));
+        }
+        RescueIncident incident = pickIncident(assigned, "Incident number to mark completed: ", false);
+        coordinator.updateIncidentStatus(incident.getIncidentId(), IncidentStatus.COMPLETED);
+        System.out.println("Incident " + incident.getIncidentId() + " marked Completed. "
+                + team);
+    }
+
+    private void setAvailability(RescueTeam team) throws Exception {
+        System.out.println("  Current: " + team);
+        System.out.println("  1) Available");
+        System.out.println("  2) Unavailable");
+        TeamStatus status = askInt("New status: ", 1, 2) == 1
+                ? TeamStatus.AVAILABLE : TeamStatus.UNAVAILABLE;
+        teamManager.updateTeamStatus(team.getTeamId(), status);
+        System.out.println("Updated: " + team);
+    }
 
 }
