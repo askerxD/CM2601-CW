@@ -268,5 +268,57 @@ public class ConsoleMenu {
         teamManager.updateTeamStatus(team.getTeamId(), status);
         System.out.println("Updated: " + team);
     }
+    private void simulateReports() throws Exception {
+        int n = askInt("How many reports to simulate (1-50): ", 1, 50);
+        int consumers = 3;
+        int before = incidentManager.getAllIncidents().size();
 
+        BlockingQueue<String> queue = new LinkedBlockingQueue<>();
+        ExecutorService pool = Executors.newFixedThreadPool(consumers);
+        List<ReportProcessor> processors = new ArrayList<>();
+        try {
+            for (int i = 0; i < consumers; i++) {
+                ReportProcessor p = new ReportProcessor(queue, incidentManager);
+                processors.add(p);
+                pool.execute(p);
+            }
+
+            String[] animals = {"bird", "reptile", "mammal"};
+            String[] conditions = {"injured", "trapped", "displaced", "abandoned"};
+            String[] risks = {"LOW", "MEDIUM", "HIGH"};
+            Random random = new Random();
+            for (int i = 1; i <= n; i++) {
+                queue.put(animals[random.nextInt(3)] + ";" + conditions[random.nextInt(4)]
+                        + ";Simulated Street " + i + ";" + (1 + random.nextInt(4)) + ";"
+                        + (random.nextBoolean() ? "yes" : "no") + ";" + risks[random.nextInt(3)]
+                        + ";Animal Carrier;PUBLIC;Simulated Reporter " + i + ";"
+                        + String.format("077%07d", i) + ";");
+            }
+            // two deliberately invalid reports to show errors are handled without stopping threads
+            queue.put("dragon;injured;Nowhere;1;no;LOW;;PUBLIC;Invalid Animal;0770000001;");
+            queue.put("bird;injured;;1;no;LOW;;PUBLIC;Missing Location;0770000002;");
+            for (int i = 0; i < consumers; i++) {
+                queue.put(ReportProcessor.STOP_SIGNAL);
+            }
+
+            pool.shutdown();
+            if (!pool.awaitTermination(30, TimeUnit.SECONDS)) {
+                System.out.println("Warning: processing did not finish within 30 seconds.");
+            }
+        } finally {
+            pool.shutdownNow();     // no-op if already finished; interrupts stragglers
+        }
+
+        int ok = 0;
+        int bad = 0;
+        for (ReportProcessor p : processors) {
+            ok += p.getProcessedCount();
+            bad += p.getFailedCount();
+        }
+        System.out.println("\nSimulation finished with " + consumers + " consumer threads.");
+        System.out.println("  Reports submitted: " + (n + 2) + " (including 2 invalid)");
+        System.out.println("  Processed: " + ok + "   Rejected: " + bad);
+        System.out.println("  New incidents: " + (incidentManager.getAllIncidents().size() - before));
+        System.out.println("  See logs/rescue.log for the thread-by-thread activity.");
+    }
 }
