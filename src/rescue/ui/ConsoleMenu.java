@@ -98,5 +98,35 @@ public class ConsoleMenu {
             }
         }
     }
+    private void rescueTeamMenu() {
+        RescueTeam team;
+        try {
+            team = teamManager.findTeam(askRequired("Enter your team ID: ").toUpperCase());
+        } catch (CancelledException e) {
+            return;
+        } catch (InvalidTeamException e) {
+            System.out.println(e.getMessage());
+            return;
+        }
+        teamLoop(team);
+    }
+
+    private void teamLoop(RescueTeam team) {
+        while (true) {
+            System.out.println("\nRESCUE TEAM MENU - " + team);
+            System.out.println("  1) View my assigned incidents");
+            System.out.println("  2) Mark an incident as completed");
+            System.out.println("  3) Set my team's availability");
+            System.out.println("  0) Back");
+            switch (readRaw("Choose an option: ")) {
+                case "1": run(() -> viewAssigned(team)); break;
+                case "2": run(() -> completeIncident(team)); break;
+                case "3": run(() -> setAvailability(team)); break;
+                case "0": return;
+                default: System.out.println("Invalid option. Enter a number from the menu.");
+            }
+        }
+    }
+
 
 }
