@@ -321,4 +321,30 @@ public class ConsoleMenu {
         System.out.println("  New incidents: " + (incidentManager.getAllIncidents().size() - before));
         System.out.println("  See logs/rescue.log for the thread-by-thread activity.");
     }
+    private void printIncidentDetails(RescueIncident i, boolean showReporter) {
+        String equipment = i.getRequiredEquipment().stream()
+                .map(Equipment::getName).collect(Collectors.joining(", "));
+        System.out.println("  Incident ID:      " + i.getIncidentId());
+        System.out.println("  Animal:           " + i.getAnimal().getAnimalType() + " x" + i.getAnimalCount());
+        System.out.println("  Condition:        " + i.getCondition());
+        System.out.println("  Location:         " + i.getLocation());
+        System.out.println("  Immediate danger: " + (i.isImmediateDanger() ? "Yes" : "No"));
+        System.out.println("  Environment risk: " + i.getEnvironmentRisk());
+        System.out.println("  Requirements:     " + (equipment.isEmpty() ? "None" : equipment));
+        System.out.println("  Priority:         " + i.getPriorityLevel() + " (score " + i.getPriorityScore() + ")");
+        System.out.println("  Status:           " + i.getStatus().getLabel());
+        System.out.println("  Assigned team:    "
+                + (i.getAssignedTeam() == null ? "None" : i.getAssignedTeam().getTeamId()));
+        System.out.println("  Reported at:      " + i.getReportedAt());
+        if (showReporter) {
+            Reporter r = i.getReporter();
+            System.out.println("  Reporter:         " + r.getName() + " (" + r.getReporterType() + "), "
+                    + r.getContactNumber() + (r.getEmail().isEmpty() ? "" : ", " + r.getEmail()));
+        }
+    }
+
+    private String describeTeam(RescueTeam t) {
+        return t + " | handles " + t.getAnimalCategories() + " | skills " + t.getSkills()
+                + " | equipment " + t.getEquipment();
+    }
 }
