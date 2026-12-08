@@ -70,5 +70,33 @@ public class ConsoleMenu {
             AppLogger.info("Application closed: input stream ended");
         }
     }
+    private void coordinatorMenu() {
+        while (true) {
+            System.out.println("\nRESCUE COORDINATOR MENU");
+            System.out.println("  1) View pending incidents (highest priority first)");
+            System.out.println("  2) Assign a rescue team");
+            System.out.println("  3) Register a rescue team");
+            System.out.println("  4) Update an incident's status");
+            System.out.println("  5) View an incident (full details)");
+            System.out.println("  6) View all rescue teams");
+            System.out.println("  7) Recalculate priorities (concurrent)");
+            System.out.println("  8) Find teams for all pending incidents (concurrent)");
+            System.out.println("  9) Generate rescue report");
+            System.out.println("  0) Back");
+            switch (readRaw("Choose an option: ")) {
+                case "1": run(this::viewPendingIncidents); break;
+                case "2": run(this::assignTeam); break;
+                case "3": run(this::registerTeam); break;
+                case "4": run(this::updateIncidentStatus); break;
+                case "5": run(() -> viewIncident(true)); break;
+                case "6": run(this::viewAllTeams); break;
+                case "7": run(this::recalculatePriorities); break;
+                case "8": run(this::findTeamsForPending); break;
+                case "9": run(this::generateReport); break;
+                case "0": return;
+                default: System.out.println("Invalid option. Enter a number from the menu.");
+            }
+        }
+    }
 
 }
