@@ -1,0 +1,12 @@
+2026-12-08T17:33:31.119001300 [main] INFO    System started: 0 teams, 0 incidents loaded
+2026-12-08T17:34:25.787600100 [pool-1-thread-1] INFO    Report processor started
+2026-12-08T17:34:25.787600100 [pool-1-thread-2] INFO    Report processor started
+2026-12-08T17:34:25.787600100 [pool-1-thread-3] INFO    Report processor started
+2026-12-08T17:34:25.801760900 [pool-1-thread-3] WARNING Rejected report [dragon;injured;Nowhere;1;no;LOW;;PUBLIC;Invalid Animal;0770000001;]: Invalid animal type: dragon
+2026-12-08T17:34:25.802758100 [pool-1-thread-3] WARNING Rejected report [bird;injured;;1;no;LOW;;PUBLIC;Missing Location;0770000002;]: Location is required
+2026-12-08T17:34:25.802758100 [pool-1-thread-3] INFO    Report processor stopped
+2026-12-08T17:34:25.809108800 [pool-1-thread-2] INFO    Processed report -> INC-001
+2026-12-08T17:34:25.809108800 [pool-1-thread-2] INFO    Report processor stopped
+2026-12-08T17:34:25.810109 [pool-1-thread-1] INFO    Processed report -> INC-002
+2026-12-08T17:34:25.810109 [pool-1-thread-1] INFO    Report processor stopped
+2026-12-08T17:35:06.639588800 [main] INFO    Application closed by user

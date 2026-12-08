@@ -1,1 +1,3 @@
 incidentId,animalType,location,priority,status
+INC-001,BIRD,INJURED,Simulated Street 2,3,true,MEDIUM,2026-12-08T17:34:25.804759500,21,CRITICAL,PENDING_ASSIGNMENT,,PUBLIC,Simulated Reporter 2,0770000002,,Animal Carrier
+INC-002,BIRD,INJURED,Simulated Street 1,4,false,HIGH,2026-12-08T17:34:25.804759500,19,CRITICAL,PENDING_ASSIGNMENT,,PUBLIC,Simulated Reporter 1,0770000001,,Animal Carrier
