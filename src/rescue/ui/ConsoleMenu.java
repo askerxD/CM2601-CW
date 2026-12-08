@@ -147,6 +147,29 @@ public class ConsoleMenu {
             AppLogger.error("Unexpected error in menu action", e);
         }
     }
+    private void registerTeam() throws Exception {
+        System.out.println("\n=== Register a rescue team (type 'cancel' to abandon) ===");
+        String id = askNewTeamId();
+        List<AnimalType> categories = askAnimalTypes();
+        List<RescueSkill> skills = askSkills();
+        List<String> equipment = askList("Equipment, comma-separated (or Enter for none): ");
+        int max = askInt("Maximum simultaneous incidents (1-10): ", 1, 10);
 
+        RescueTeam team = new RescueTeam(id, categories, skills, max);
+        int n = 1;
+        do {
+            String name = askRequired("Member " + n + " name: ");
+            String role = askRequired("Member " + n + " role: ");
+            team.addMember(new TeamMember(id + "-M" + n, name, role));
+            n++;
+        } while (askYesNo("Add another member?"));
+        for (String item : equipment) {
+            team.addEquipment(Equipment.fromName(item));
+        }
+
+        coordinator.registerTeam(team);
+        System.out.println("\nTeam " + id + " registered and set to AVAILABLE.");
+        AppLogger.info("Team registered via console: " + id);
+    }
 
 }
