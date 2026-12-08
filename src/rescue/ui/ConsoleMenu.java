@@ -347,4 +347,42 @@ public class ConsoleMenu {
         return t + " | handles " + t.getAnimalCategories() + " | skills " + t.getSkills()
                 + " | equipment " + t.getEquipment();
     }
+
+    private RescueIncident pickIncident(List<RescueIncident> list, String prompt, boolean enterPicksFirst) {
+        while (true) {
+            String s = ask(prompt);
+            if (s.isEmpty() && enterPicksFirst) {
+                return list.get(0);
+            }
+            try {
+                int n = Integer.parseInt(s);
+                if (n >= 1 && n <= list.size()) {
+                    return list.get(n - 1);
+                }
+            } catch (NumberFormatException e) {
+                // not a number: fall through to the error message
+            }
+            System.out.println("  Enter a number from the list.");
+        }
+    }
+
+    // Accepts a list number or a team ID. Returns null (after printing why) if neither matches.
+    private RescueTeam resolveTeam(String input, List<RescueTeam> suitable) {
+        try {
+            int n = Integer.parseInt(input);
+            if (n >= 1 && n <= suitable.size()) {
+                return suitable.get(n - 1);
+            }
+            System.out.println("  There is no team number " + n + " in the list.");
+            return null;
+        } catch (NumberFormatException e) {
+            // not a number, so treat it as a team ID
+        }
+        try {
+            return teamManager.findTeam(input.toUpperCase());
+        } catch (InvalidTeamException e) {
+            System.out.println("  " + e.getMessage());
+            return null;
+        }
+    }
 }
