@@ -1,11 +1,13 @@
 package rescue.enums;
 
+import rescue.exception.InvalidAnimalTypeException;
+
 public enum AnimalType {
     BIRD, REPTILE, MAMMAL;
 
-    public static AnimalType fromString(String text) {
+    public static AnimalType fromString(String text) throws InvalidAnimalTypeException {
         if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("Animal type is empty");
+            throw new InvalidAnimalTypeException("Animal type is empty");
         }
         String key = text.trim().toUpperCase().replace(' ', '_');
         for (AnimalType t : values()) {
@@ -13,6 +15,6 @@ public enum AnimalType {
                 return t;
             }
         }
-        throw new IllegalArgumentException("Invalid animal type: " + text);
+        throw new InvalidAnimalTypeException("Invalid animal type: " + text);
     }
 }

@@ -35,4 +35,40 @@ public class ConsoleMenu {
         this.teamManager = teamManager;
         this.coordinator = coordinator;
     }
+
+
+
+    public void start() {
+        System.out.println("  URBAN WILDLIFE RESCUE COORDINATION SYSTEM");
+        System.out.println();
+        System.out.println("Tip: type 'cancel' at any prompt to go back.");
+        try {
+            boolean running = true;
+            while (running) {
+                System.out.println("\nMAIN MENU");
+                System.out.println("  1) Report an incident");
+                System.out.println("  2) Check an incident's status");
+                System.out.println("  3) Rescue coordinator menu");
+                System.out.println("  4) Rescue team menu");
+                System.out.println("  5) Simulate incoming reports (concurrency demo)");
+                System.out.println("  0) Exit");
+                switch (readRaw("Choose an option: ")) {
+                    case "1": run(this::reportIncident); break;
+                    case "2": run(() -> viewIncident(false)); break;
+                    case "3": coordinatorMenu(); break;
+                    case "4": rescueTeamMenu(); break;
+                    case "5": run(this::simulateReports); break;
+                    case "0": running = false; break;
+                    default:
+                        System.out.println("Invalid option. Enter a number from the menu.");
+                }
+            }
+            System.out.println("Goodbye.");
+            AppLogger.info("Application closed by user");
+        } catch (InputClosedException e) {
+            System.out.println("\nInput closed. Exiting.");
+            AppLogger.info("Application closed: input stream ended");
+        }
+    }
+
 }
