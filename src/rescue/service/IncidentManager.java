@@ -12,6 +12,13 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import rescue.concurrent.PriorityTask;
+import rescue.concurrent.TeamSearchTask;
+import rescue.util.AppLogger;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+
 public class IncidentManager {
 
     private final Map<String, RescueIncident> incidents = new ConcurrentHashMap<>();
@@ -153,6 +160,39 @@ public class IncidentManager {
         }
 
         return incident;
+    }
+
+    public int recalculatePriorities(ExecutorService executor)
+            throws InterruptedException, FileOperationException {
+        List<RescueIncident> pending = getPendingIncidents();
+        List<PriorityTask> tasks = new ArrayList<>();
+        for (RescueIncident incident : pending) {
+            tasks.add(new PriorityTask(incident, priorityCalculator));
+        }
+        List<Future<Integer>> results = executor.invokeAll(tasks);   // waits for all tasks
+
+        int changed = 0;
+        for (int i = 0; i < pending.size(); i++) {
+            RescueIncident incident = pending.get(i);
+            try {
+                int score = results.get(i).get();
+                PriorityLevel level = priorityCalculator.classify(score);
+                if (score != incident.getPriorityScore() || level != incident.getPriorityLevel()) {
+                    incident.setPriority(score, level);
+                    changed++;
+                }
+            } catch (ExecutionException | InvalidPriorityException e) {
+                AppLogger.warn("Priority recalculation failed for "
+                        + incident.getIncidentId() + ": " + e.getMessage());
+            }
+        }
+        if (changed > 0) {
+            synchronized (saveLock) {
+                fileManager.saveAssignments(getAllIncidents());
+            }
+        }
+        AppLogger.info("Priority recalculation finished: " + changed + " changed");
+        return changed;
     }
 
     public List<RescueIncident> getPendingIncidents() {
