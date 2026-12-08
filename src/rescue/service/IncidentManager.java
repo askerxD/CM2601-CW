@@ -18,6 +18,7 @@ import rescue.util.AppLogger;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 public class IncidentManager {
 
@@ -427,5 +428,12 @@ public class IncidentManager {
 
     public TeamMatcher getTeamMatcher() {
         return teamMatcher;
+    }
+
+    public List<RescueIncident> getAssignedIncidents(RescueTeam team) {
+        return getAllIncidents().stream()
+                .filter(i -> i.getStatus() == IncidentStatus.ASSIGNED && i.getAssignedTeam() == team)
+                .sorted()
+                .collect(Collectors.toList());
     }
 }
