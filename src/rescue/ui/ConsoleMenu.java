@@ -171,5 +171,32 @@ public class ConsoleMenu {
         System.out.println("\nTeam " + id + " registered and set to AVAILABLE.");
         AppLogger.info("Team registered via console: " + id);
     }
+    private void updateIncidentStatus() throws Exception {
+        String id = askRequired("Incident ID: ");
+        RescueIncident incident = incidentManager.findIncident(id);
+        System.out.println("  " + incident);
+        System.out.println("  1) Completed");
+        System.out.println("  2) Back to Pending Assignment (releases the team)");
+        IncidentStatus status = askInt("New status: ", 1, 2) == 1
+                ? IncidentStatus.COMPLETED : IncidentStatus.PENDING_ASSIGNMENT;
+        if (incident.getStatus() == status) {
+            System.out.println("Incident is already " + status.getLabel() + ".");
+            return;
+        }
+        coordinator.updateIncidentStatus(incident.getIncidentId(), status);
+        System.out.println("Incident " + incident.getIncidentId() + " is now " + status.getLabel() + ".");
+    }
 
+    private void viewAllTeams() {
+        List<RescueTeam> teams = teamManager.getAllTeams();
+        if (teams.isEmpty()) {
+            System.out.println("No teams registered.");
+            return;
+        }
+        System.out.println();
+        for (RescueTeam t : teams) {
+            System.out.println("  " + describeTeam(t));
+            System.out.println("      members: " + t.getMembers());
+        }
+    }
 }
